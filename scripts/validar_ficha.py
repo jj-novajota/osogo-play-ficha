@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Validador de solo lectura de la ficha de Google Play de OsoGo.
+
+No modifica ningún fichero. Comprueba:
+  1. Límites de caracteres de nombre, descripción corta y completa (es-ES y en-US).
+  2. Medidas, formato y peso de icono, gráfico de funciones y capturas.
+  3. Coherencia entre ficha-play.md y respuestas-play-console.md
+     (avisos, no errores: decidir qué es cierto le toca a una persona).
+
+Uso:  python3 scripts/validar_ficha.py [carpeta]
+Sale con código 1 si hay ERRORES; los AVISOS no cambian el código de salida.
+Requiere Pillow solo para la parte de imágenes (si falta, se lee la cabecera PNG a mano).
+"""
+from __future__ import annotations
+
+import re
+import struct
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# Límites de Google Play (fuentes en MEJORAS-20261211.md).
+# nombre 30 y corta 80: verificados en la ayuda de Play el 10/12/2026.
+# completa 4000: límite habitual de Play Console, NO confirmado en esas páginas.
+LIMITES = {"nombre": 30, "corta": 80, "completa": 4000}
+
+# Etiquetas de cada campo en ficha-play.md, por idioma.
+ETIQUETAS = {
+    "es-ES": {"nombre": "Nombre", "corta": "Descripción corta", "completa": "Descripción completa"},
+    "en-US": {"nombre": "Title", "corta": "Short description", "completa": "Full description"},
+}
+
+# Política de metadatos de Play: el nombre no puede indicar ranking, precio ni
+# promoción. Ejemplos de la ayuda: #1, Best, Top, New, Free, Discount, Sale,
+# Popular, Million Downloads. Lista orientativa: genera AVISO, no error.
+PALABRAS_VETADAS_TITULO = [
+    "gratis", "free", "mejor", "best", "#1", "top", "nuevo", "new", "oferta",
+    "sale", "descuento", "discount", "millones", "million", "popular",
+]
+
+EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF]")
+
+
+@dataclass
+class Informe:
+    errores: list[str] = field(default_factory=list)
+    avisos: list[str] = field(default_factory=list)
+    ok: list[str] = field(default_factory=list)
+
+    def error(self, m: str) -> None:
+        self.errores.append(m)
+
+    def aviso(self, m: str) -> None:
+        self.avisos.append(m)
+
+    def bien(self, m: str) -> None:
+        self.ok.append(m)
+
+
+# ---------------------------------------------------------------- textos
+def extraer_secciones(md: str) -> dict[str, str]:
+    """Devuelve {idioma: texto de la sección} para cada '## xx-YY'."""
+    # Se corta en cualquier título '## ...' para que, p. ej., '## Declaraciones'
+    # no se cuele dentro de la descripción completa del último idioma.
+    partes = re.split(r"^## (.+?)\s*$", md, flags=re.M)
+    return {partes[i]: partes[i + 1] for i in range(1, len(partes) - 1, 2)}
+
+
+def extraer_campos(seccion: str, etiquetas: dict[str, str]) -> dict[str, str | None]:
+    campos: dict[str, str | None] = {}
+    for clave, etiqueta in etiquetas.items():
+        # **Etiqueta (≤N):** texto   — el texto puede seguir en las líneas siguientes
+        m = re.search(r"^\*\*" + re.escape(etiqueta) + r"[^*]*:\*\*[ \t]*(.*)$", seccion, flags=re.M)
+        if not m:
+            campos[clave] = None
+            continue
+        en_linea = m.group(1).strip()
+        if en_linea:
+            campos[clave] = en_linea
+        else:
+            resto = seccion[m.end():]
+            fin = re.search(r"^\*\*[^*]+:\*\*", resto, flags=re.M)
+            campos[clave] = (resto[: fin.start()] if fin else resto).strip("\n").rstrip()
+    return campos
+
+
+def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | None]]:
+    ruta = carpeta / "ficha-play.md"
+    if not ruta.exists():
+        inf.error("No existe ficha-play.md")
+        return {}
+    secciones = extraer_secciones(ruta.read_text(encoding="utf-8"))
+    todo: dict[str, dict[str, str | None]] = {}
+    for idioma, etiquetas in ETIQUETAS.items():
+        if idioma not in secciones:
+            inf.error(f"[{idioma}] falta la sección '## {idioma}' en ficha-play.md")
+            continue
+        campos = extraer_campos(secciones[idioma], etiquetas)
+        todo[idioma] = campos
+        for clave, texto in campos.items():
+            etiqueta = etiquetas[clave]
+            if texto is None:
+                inf.error(f"[{idioma}] falta el campo «{etiqueta}»")
+                continue
+            n, lim = len(texto), LIMITES[clave]
+            if n > lim:
+                inf.error(f"[{idioma}] «{etiqueta}»: {n} caracteres, límite {lim}")
+            else:
+                inf.bien(f"[{idioma}] «{etiqueta}»: {n}/{lim} caracteres")
+            if EMOJI_RE.search(texto):
+                inf.aviso(f"[{idioma}] «{etiqueta}» contiene emojis")
+            if "  " in texto.replace("\n", " ") and clave != "completa":
+                inf.aviso(f"[{idioma}] «{etiqueta}» tiene espacios dobles")
+            if texto != texto.strip():
+                inf.aviso(f"[{idioma}] «{etiqueta}» empieza o acaba con espacios")
+        nombre = campos.get("nombre") or ""
+        for palabra in PALABRAS_VETADAS_TITULO:
+            if re.search(r"(?<!\w)" + re.escape(palabra) + r"(?!\w)", nombre, flags=re.I):
+                inf.aviso(f"[{idioma}] el nombre contiene «{palabra}» (política de metadatos)")
+        if nombre and nombre.isupper():
+            inf.aviso(f"[{idioma}] el nombre está todo en mayúsculas")
+    return todo
+
+
+# ---------------------------------------------------------------- imágenes
+@dataclass
+class InfoImagen:
+    ancho: int
+    alto: int
+    modo: str  # RGB, RGBA, P, L...
+    formato: str
+    bytes: int
+
+
+def leer_imagen(ruta: Path) -> InfoImagen:
+    try:
+        from PIL import Image  # type: ignore
+
+        with Image.open(ruta) as im:
+            modo = im.mode
+            if modo == "P" and "transparency" in im.info:
+                modo = "PA"
+            return InfoImagen(im.width, im.height, modo, im.format or "?", ruta.stat().st_size)
+    except ImportError:
+        cab = ruta.read_bytes()[:33]
+        if cab[:8] != b"\x89PNG\r\n\x1a\n":
+            return InfoImagen(0, 0, "?", "?", ruta.stat().st_size)
+        ancho, alto, _bits, tipo = struct.unpack(">IIBB", cab[16:26])
+        modo = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}.get(tipo, "?")
+        return InfoImagen(ancho, alto, modo, "PNG", ruta.stat().st_size)
+
+
+def tiene_alfa(info: InfoImagen) -> bool:
+    return info.modo in {"RGBA", "LA", "PA"}
+
+
+def validar_imagenes(carpeta: Path, inf: Informe) -> None:
+    # Icono: 512×512, PNG de 32 bits (con alfa), ≤ 1024 KB.
+    icono = carpeta / "icono-512.png"
+    if not icono.exists():
+        inf.error("Falta icono-512.png")
+    else:
+        i = leer_imagen(icono)
+        if (i.ancho, i.alto) != (512, 512):
+            inf.error(f"icono-512.png mide {i.ancho}×{i.alto}, debe ser 512×512")
+        elif i.formato != "PNG":
+            inf.error(f"icono-512.png es {i.formato}, debe ser PNG")
+        elif i.bytes > 1024 * 1024:
+            inf.error(f"icono-512.png pesa {i.bytes} bytes, máximo 1 MB")
+        else:
+            inf.bien(f"icono-512.png: 512×512 PNG {i.modo}, {i.bytes // 1024} KB")
+        if not tiene_alfa(i):
+            inf.aviso(
+                f"icono-512.png es PNG {i.modo} (24 bits, sin canal alfa); la ayuda de Play lo pone como requisito: «32-bit PNG (with alpha)». "
+                "Comprobar en Play Console si lo acepta antes de rehacerlo"
+            )
+
+    # Gráfico de funciones: 1024×500, JPEG o PNG de 24 bits sin alfa (la ayuda no da peso máximo).
+    graf = carpeta / "grafico-1024x500.png"
+    if not graf.exists():
+        inf.error("Falta grafico-1024x500.png")
+    else:
+        g = leer_imagen(graf)
+        if (g.ancho, g.alto) != (1024, 500):
+            inf.error(f"grafico-1024x500.png mide {g.ancho}×{g.alto}, debe ser 1024×500")
+        elif tiene_alfa(g):
+            inf.error("grafico-1024x500.png tiene canal alfa; Play no lo admite")
+        else:
+            inf.bien(f"grafico-1024x500.png: 1024×500 {g.formato} {g.modo}, {g.bytes // 1024} KB")
+
+    # Capturas de teléfono: 2-8, JPEG o PNG 24 bits, lado 320-3840 px,
+    # lado largo ≤ 2,3 × lado corto, ≤ 8 MB.
+    capturas = sorted(carpeta.glob("captura-*.png")) + sorted(carpeta.glob("captura-*.jp*g"))
+    if len(capturas) < 2:
+        inf.error(f"Hay {len(capturas)} capturas; Play pide al menos 2")
+    elif len(capturas) > 8:
+        inf.error(f"Hay {len(capturas)} capturas; Play admite como máximo 8 por tipo de dispositivo")
+    else:
+        inf.bien(f"{len(capturas)} capturas de teléfono (mínimo 2, máximo 8)")
+    if 2 <= len(capturas) < 4:
+        inf.aviso(f"Solo {len(capturas)} capturas: Play recomienda al menos 4 (de 1080 px o más) para optar a formatos de recomendación")
+    for c in capturas:
+        ci = leer_imagen(c)
+        corto, largo = sorted((ci.ancho, ci.alto))
+        problemas = []
+        if corto < 320 or largo > 3840:
+            problemas.append(f"lados fuera de 320-3840 px ({ci.ancho}×{ci.alto})")
+        if largo > 2.3 * corto:
+            problemas.append(f"proporción {largo / corto:.2f}:1 mayor que 2,3:1")
+        if tiene_alfa(ci):
+            problemas.append("tiene canal alfa")
+        if ci.bytes > 8 * 1024 * 1024:
+            problemas.append(f"pesa {ci.bytes} bytes (máx. 8 MB)")
+        if problemas:
+            inf.error(f"{c.name}: " + "; ".join(problemas))
+        else:
+            inf.bien(f"{c.name}: {ci.ancho}×{ci.alto} {ci.modo}, {ci.bytes // 1024} KB")
+
+
+# ---------------------------------------------------------------- coherencia
+def validar_coherencia(carpeta: Path, inf: Informe) -> None:
+    f = carpeta / "ficha-play.md"
+    r = carpeta / "respuestas-play-console.md"
+    if not (f.exists() and r.exists()):
+        return
+    ficha, resp = f.read_text(encoding="utf-8"), r.read_text(encoding="utf-8")
+
+    ficha_internet = re.search(r"solo INTERNET", ficha) is not None
+    resp_sin_internet = re.search(r"SIN permiso INTERNET|ni siquiera declara INTERNET", resp) is not None
+    if ficha_internet and resp_sin_internet:
+        inf.aviso(
+            "Permisos contradictorios: ficha-play.md dice «solo INTERNET (declarado por Capacitor)» y "
+            "respuestas-play-console.md dice «SIN permiso INTERNET». Comprobar en el AAB final"
+        )
+
+    ficha_publico = re.search(r"Público:\s*([^\n]+)", ficha)
+    if ficha_publico and "13+ o general" in ficha_publico.group(1) and "13-15, 16-17 y 18+" in resp:
+        inf.aviso(
+            "Público objetivo: ficha-play.md dice «13+ o general» y respuestas-play-console.md fija "
+            "«13-15, 16-17 y 18+». Unificar"
+        )
+
+    for url in sorted(set(re.findall(r"https://[^\s)|`]+", ficha + resp))):
+        inf.bien(f"URL citada (no comprobada en red): {url}")
+
+
+def validar(carpeta: Path) -> Informe:
+    inf = Informe()
+    validar_textos(carpeta, inf)
+    validar_imagenes(carpeta, inf)
+    validar_coherencia(carpeta, inf)
+    return inf
+
+
+def main(argv: list[str]) -> int:
+    carpeta = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
+    inf = validar(carpeta)
+    for m in inf.ok:
+        print(f"OK     {m}")
+    for m in inf.avisos:
+        print(f"AVISO  {m}")
+    for m in inf.errores:
+        print(f"ERROR  {m}")
+    print(f"\n{len(inf.ok)} OK · {len(inf.avisos)} avisos · {len(inf.errores)} errores")
+    return 1 if inf.errores else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
