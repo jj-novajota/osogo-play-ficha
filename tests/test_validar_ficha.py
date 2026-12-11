@@ -129,6 +129,33 @@ class Textos(ConCopia):
         self.assertTrue(any("en-US" in e for e in vf.validar(self.dir).errores))
 
 
+class Ficheros(ConCopia):
+    def test_crlf_y_bom_dan_el_mismo_resultado(self):
+        antes = vf.validar(self.dir)
+        for nombre in ("ficha-play.md", "respuestas-play-console.md"):
+            p = self.dir / nombre
+            p.write_bytes(b"\xef\xbb\xbf" + p.read_bytes().replace(b"\n", b"\r\n"))
+        despues = vf.validar(self.dir)
+        self.assertEqual((despues.ok, despues.avisos, despues.errores), (antes.ok, antes.avisos, antes.errores))
+
+    def test_falta_ficha(self):
+        (self.dir / "ficha-play.md").unlink()
+        self.assertIn("No existe ficha-play.md", vf.validar(self.dir).errores)
+
+    def test_falta_respuestas_es_aviso(self):
+        (self.dir / "respuestas-play-console.md").unlink()
+        inf = vf.validar(self.dir)
+        self.assertEqual(inf.errores, [])
+        self.assertTrue(any("No existe respuestas-play-console.md" in a for a in inf.avisos))
+
+    def test_faltan_imagenes(self):
+        for f in self.dir.glob("*.png"):
+            f.unlink()
+        errores = vf.validar(self.dir).errores
+        for esperado in ("Falta icono-512.png", "Falta grafico-1024x500.png", "Hay 0 capturas; Play pide al menos 2"):
+            self.assertIn(esperado, errores)
+
+
 class Paridad(ConCopia):
     def _avisos_paridad(self):
         return [a for a in vf.validar(self.dir).avisos if a.startswith("Paridad")]

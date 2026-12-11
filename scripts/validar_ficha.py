@@ -71,6 +71,14 @@ class Informe:
 
 
 # ---------------------------------------------------------------- textos
+def leer_texto(ruta: Path) -> str:
+    """Lee un .md en UTF-8 con saltos de línea normalizados a \\n y sin BOM.
+
+    Así un fichero guardado en Windows (CRLF, BOM) da los mismos recuentos.
+    """
+    return ruta.read_text(encoding="utf-8-sig")
+
+
 def extraer_secciones(md: str) -> dict[str, str]:
     """Devuelve {idioma: texto de la sección} para cada '## xx-YY'."""
     # Se corta en cualquier título '## ...' para que, p. ej., '## Declaraciones'
@@ -102,7 +110,7 @@ def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | Non
     if not ruta.exists():
         inf.error("No existe ficha-play.md")
         return {}
-    secciones = extraer_secciones(ruta.read_text(encoding="utf-8"))
+    secciones = extraer_secciones(leer_texto(ruta))
     todo: dict[str, dict[str, str | None]] = {}
     for idioma, etiquetas in ETIQUETAS.items():
         if idioma not in secciones:
@@ -409,9 +417,11 @@ def validar_afirmaciones(ficha: str, resp: str, inf: Informe) -> None:
 def validar_coherencia(carpeta: Path, inf: Informe) -> None:
     f = carpeta / "ficha-play.md"
     r = carpeta / "respuestas-play-console.md"
+    if not r.exists():
+        inf.aviso("No existe respuestas-play-console.md: no se comprueba la coherencia con la ficha")
     if not (f.exists() and r.exists()):
         return
-    ficha, resp = f.read_text(encoding="utf-8"), r.read_text(encoding="utf-8")
+    ficha, resp = leer_texto(f), leer_texto(r)
     validar_afirmaciones(ficha, resp, inf)
 
     ficha_internet = re.search(r"solo INTERNET", ficha) is not None
