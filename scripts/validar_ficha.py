@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 import struct
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -120,6 +121,65 @@ def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | Non
         if nombre and nombre.isupper():
             inf.aviso(f"[{idioma}] el nombre está todo en mayúsculas")
     return todo
+
+
+# ---------------------------------------------------------------- paridad es-ES / en-US
+# Afirmaciones que deben aparecer en los dos idiomas o en ninguno.
+# (Comprobación propia de este repositorio, no un requisito de Play.)
+AFIRMACIONES = {
+    "sin anuncios": (r"\bsin anuncios\b", r"\bno ads\b"),
+    "sin compras": (r"\b(sin|no hay) compras\b", r"\bno (in-app )?purchases\b"),
+    "sin cuenta": (r"\bsin cuenta\b", r"\bno account\b"),
+    "sin conexión": (r"\bsin conexión\b", r"\boffline\b"),
+}
+VINETA_RE = re.compile(r"^\s*(?:•|-|\*)\s", flags=re.MULTILINE)
+
+
+def _titulares(texto: str) -> int:
+    """Cuenta las líneas escritas enteras en mayúsculas (los titulares de la descripción)."""
+    return sum(1 for linea in texto.splitlines() if linea.strip() and linea.isupper())
+
+
+def validar_paridad(campos: dict[str, dict[str, str | None]], inf: Informe) -> None:
+    """Avisa si es-ES y en-US no cuentan lo mismo: números, viñetas, titulares y afirmaciones.
+
+    Sirve para detectar que se cambió un idioma y se olvidó el otro
+    (p. ej. «10 niveles» frente a «12 levels»). Solo genera AVISOS.
+    """
+    if not {"es-ES", "en-US"} <= campos.keys():
+        return
+    es, en = campos["es-ES"], campos["en-US"]
+    avisos_antes = len(inf.avisos)
+    for clave in ("corta", "completa"):
+        a, b = es.get(clave) or "", en.get(clave) or ""
+        if not (a and b):
+            continue
+        nombre = ETIQUETAS["es-ES"][clave]
+        num_es, num_en = Counter(re.findall(r"\d+", a)), Counter(re.findall(r"\d+", b))
+        if num_es != num_en:
+            solo_es = sorted((num_es - num_en).elements(), key=int)
+            solo_en = sorted((num_en - num_es).elements(), key=int)
+            inf.aviso(
+                f"Paridad «{nombre}»: los números no coinciden "
+                f"(solo en es-ES: {', '.join(solo_es) or '—'}; solo en en-US: {', '.join(solo_en) or '—'})"
+            )
+        if clave == "completa":
+            v_es, v_en = len(VINETA_RE.findall(a)), len(VINETA_RE.findall(b))
+            if v_es != v_en:
+                inf.aviso(f"Paridad «{nombre}»: {v_es} viñetas en es-ES y {v_en} en en-US")
+            t_es, t_en = _titulares(a), _titulares(b)
+            if t_es != t_en:
+                inf.aviso(f"Paridad «{nombre}»: {t_es} titulares en mayúsculas en es-ES y {t_en} en en-US")
+    texto_es = " ".join(filter(None, (es.get("corta"), es.get("completa"))))
+    texto_en = " ".join(filter(None, (en.get("corta"), en.get("completa"))))
+    for afirmacion, (re_es, re_en) in AFIRMACIONES.items():
+        en_es = re.search(re_es, texto_es, flags=re.IGNORECASE) is not None
+        en_en = re.search(re_en, texto_en, flags=re.IGNORECASE) is not None
+        if en_es != en_en:
+            falta = "en-US" if en_es else "es-ES"
+            inf.aviso(f"Paridad: «{afirmacion}» aparece en un idioma pero no en {falta}")
+    if len(inf.avisos) == avisos_antes:
+        inf.bien("Paridad es-ES/en-US: mismos números, viñetas, titulares y afirmaciones")
 
 
 # ---------------------------------------------------------------- imágenes
@@ -322,7 +382,7 @@ def validar_coherencia(carpeta: Path, inf: Informe) -> None:
 
 def validar(carpeta: Path) -> Informe:
     inf = Informe()
-    validar_textos(carpeta, inf)
+    validar_paridad(validar_textos(carpeta, inf), inf)
     validar_imagenes(carpeta, inf)
     validar_coherencia(carpeta, inf)
     return inf

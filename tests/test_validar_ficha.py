@@ -60,18 +60,23 @@ class RepoReal(unittest.TestCase):
         self.assertTrue(en["completa"].endswith("stays on your phone."))
 
 
-class Textos(unittest.TestCase):
+class ConCopia(unittest.TestCase):
+    """Base: cada prueba trabaja sobre una copia temporal del repositorio."""
+
     def setUp(self):
         self.dir = copia_repo()
 
     def tearDown(self):
         shutil.rmtree(self.dir)
 
-    def _cambiar(self, viejo, nuevo):
-        p = self.dir / "ficha-play.md"
+    def _cambiar(self, viejo, nuevo, fichero="ficha-play.md"):
+        p = self.dir / fichero
         s = p.read_text(encoding="utf-8")
         self.assertIn(viejo, s)
         p.write_text(s.replace(viejo, nuevo, 1), encoding="utf-8")
+
+
+class Textos(ConCopia):
 
     def test_nombre_largo_es_error(self):
         self._cambiar("OsoGo: papel y lápiz", "OsoGo: papel y lápiz de toda la vida")
@@ -100,14 +105,37 @@ class Textos(unittest.TestCase):
         self.assertTrue(any("en-US" in e for e in vf.validar(self.dir).errores))
 
 
+class Paridad(ConCopia):
+    def _avisos_paridad(self):
+        return [a for a in vf.validar(self.dir).avisos if a.startswith("Paridad")]
+
+    def test_repo_sin_avisos_de_paridad(self):
+        inf = vf.validar(RAIZ)
+        self.assertFalse([a for a in inf.avisos if a.startswith("Paridad")])
+        self.assertTrue(any(m.startswith("Paridad") for m in inf.ok))
+
+    def test_numero_distinto(self):
+        self._cambiar("una IA con 10 niveles", "una IA con 12 niveles")
+        avisos = self._avisos_paridad()
+        self.assertEqual(len(avisos), 1, avisos)
+        self.assertIn("solo en es-ES: 12; solo en en-US: 10", avisos[0])
+
+    def test_vinetas_distintas(self):
+        self._cambiar("• A daily gift and pencil challenges to keep you coming back.\n", "")
+        self.assertTrue(any("viñetas" in a for a in self._avisos_paridad()))
+
+    def test_afirmacion_solo_en_un_idioma(self):
+        self._cambiar(" No ads.", "")
+        avisos = self._avisos_paridad()
+        self.assertTrue(any("sin anuncios" in a and "en-US" in a for a in avisos), avisos)
+
+    def test_titular_distinto(self):
+        self._cambiar("MAKE YOUR NOTEBOOK YOURS", "Make your notebook yours")
+        self.assertTrue(any("titulares" in a for a in self._avisos_paridad()))
+
+
 @unittest.skipIf(Image is None, "Pillow no instalado")
-class Imagenes(unittest.TestCase):
-    def setUp(self):
-        self.dir = copia_repo()
-
-    def tearDown(self):
-        shutil.rmtree(self.dir)
-
+class Imagenes(ConCopia):
     def test_icono_mal_tamano(self):
         Image.new("RGBA", (500, 500)).save(self.dir / "icono-512.png")
         self.assertTrue(any("icono" in e for e in vf.validar(self.dir).errores))
