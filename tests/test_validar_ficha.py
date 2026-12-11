@@ -201,11 +201,40 @@ class Imagenes(ConCopia):
             self.assertTrue(any("grafico" in e and "no se puede leer" in e for e in errores), errores)
 
 
-class Coherencia(unittest.TestCase):
+class Coherencia(ConCopia):
+    RESP = "respuestas-play-console.md"
+
+    def _avisos(self):
+        return [a for a in vf.validar(self.dir).avisos if a.startswith("La descripción")]
+
     def test_contradicciones_detectadas_en_repo(self):
         avisos = vf.validar(RAIZ).avisos
         self.assertTrue(any("Permisos contradictorios" in a for a in avisos))
         self.assertTrue(any("Público objetivo" in a for a in avisos))
+
+    def test_afirmaciones_del_repo_coinciden(self):
+        inf = vf.validar(RAIZ)
+        self.assertFalse([a for a in inf.avisos if a.startswith("La descripción")])
+        self.assertEqual(sum("coinciden" in m for m in inf.ok), 3)
+
+    def test_anuncios_si_contradice(self):
+        self._cambiar("| Anuncios | **No contiene anuncios**", "| Anuncios | **Sí, contiene anuncios**", self.RESP)
+        avisos = self._avisos()
+        self.assertEqual(len(avisos), 1, avisos)
+        self.assertIn("sin anuncios", avisos[0])
+
+    def test_compras_si_contradice(self):
+        self._cambiar("permite compras digitales **No**", "permite compras digitales **Sí**", self.RESP)
+        self.assertTrue(any("sin compras" in a and "«Sí»" in a for a in self._avisos()))
+
+    def test_fila_ausente_es_aviso(self):
+        self._cambiar("| Acceso a la aplicación |", "| Acceso |", self.RESP)
+        self.assertTrue(any("sin cuenta" in a and "no encuentro" in a for a in self._avisos()))
+
+    def test_sin_afirmacion_no_se_compara(self):
+        self._cambiar(" Sin anuncios.", "")
+        self._cambiar("| Anuncios | **No contiene anuncios**", "| Anuncios | **Sí**", self.RESP)
+        self.assertFalse(any("sin anuncios" in a for a in self._avisos()))
 
 
 if __name__ == "__main__":

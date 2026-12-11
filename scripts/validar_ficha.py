@@ -354,12 +354,49 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
 
 
 # ---------------------------------------------------------------- coherencia
+# Lo que la descripción (es-ES) promete frente a lo que se contesta en Play Console.
+# Cada entrada: afirmación de AFIRMACIONES -> (qué se busca en respuestas-play-console.md,
+# expresión que extrae la respuesta, expresión que la respuesta debe cumplir).
+AFIRMACIONES_VS_RESPUESTAS = {
+    "sin anuncios": ("fila «Anuncios»", r"^\|\s*Anuncios\s*\|([^|\n]*)\|", r"^\W*No\b"),
+    "sin compras": ("«permite compras digitales» (IARC)", r"permite compras digitales\W*(\w+)", r"^No\b"),
+    "sin cuenta": (
+        "fila «Acceso a la aplicación»",
+        r"^\|\s*Acceso a la aplicación\s*\|([^|\n]*)\|",
+        r"sin credenciales|sin login|sin restricciones",
+    ),
+}
+
+
+def validar_afirmaciones(ficha: str, resp: str, inf: Informe) -> None:
+    """Avisa si la descripción promete algo (sin anuncios, compras o cuenta) que las respuestas no sostienen."""
+    secciones = extraer_secciones(ficha)
+    if "es-ES" not in secciones:
+        return
+    campos = extraer_campos(secciones["es-ES"], ETIQUETAS["es-ES"])
+    texto = " ".join(filter(None, (campos.get("corta"), campos.get("completa"))))
+    for afirmacion, (donde, re_respuesta, re_esperado) in AFIRMACIONES_VS_RESPUESTAS.items():
+        if not re.search(AFIRMACIONES[afirmacion][0], texto, flags=re.IGNORECASE):
+            continue
+        m = re.search(re_respuesta, resp, flags=re.MULTILINE | re.IGNORECASE)
+        if not m:
+            inf.aviso(f"La descripción dice «{afirmacion}» y no encuentro {donde} en respuestas-play-console.md")
+        elif not re.search(re_esperado, m.group(1).strip(), flags=re.IGNORECASE):
+            inf.aviso(
+                f"La descripción dice «{afirmacion}» pero en respuestas-play-console.md {donde} "
+                f"contesta «{m.group(1).strip()}». Unificar"
+            )
+        else:
+            inf.bien(f"«{afirmacion}»: la descripción y {donde} coinciden")
+
+
 def validar_coherencia(carpeta: Path, inf: Informe) -> None:
     f = carpeta / "ficha-play.md"
     r = carpeta / "respuestas-play-console.md"
     if not (f.exists() and r.exists()):
         return
     ficha, resp = f.read_text(encoding="utf-8"), r.read_text(encoding="utf-8")
+    validar_afirmaciones(ficha, resp, inf)
 
     ficha_internet = re.search(r"solo INTERNET", ficha) is not None
     resp_sin_internet = re.search(r"SIN permiso INTERNET|ni siquiera declara INTERNET", resp) is not None
