@@ -56,7 +56,7 @@ Cómo leerlo:
 
 **P8 · es · descripción corta · Media**
 - Actual: «…contra un oso o con amigos…»
-- Propuesta: «…contra el oso o con amigos…» (texto completo en P20)
+- Propuesta: «…contra el oso o con amigos…» (texto completo en P17)
 - Motivo: el modo se llama «Contra el oso» en la descripción completa y «Play the bear» en inglés. Con «un oso» parece un rival cualquiera.
 
 **P9 · es y en · reto diario · Media** (depende de Q6)
@@ -67,7 +67,7 @@ Cómo leerlo:
 **P10 · en · descripción corta · Media**
 - Actual: «…fully offline.»
 - Propuesta: «…offline.»
-- Motivo: el español dice solo «sin conexión». «Fully» promete algo más fuerte y no añade información. Ver también E3.
+- Motivo: el español dice solo «sin conexión». «Fully» promete algo más fuerte y no añade información. Ver también P29.
 
 **P11 · es y en · «tablero» con dos sentidos · Media**
 - Actual: «tableros de 8×8, 16×16 y 32×32» (tamaño) y «Cambia el tablero (cuadriculado, papel rosa…)» (aspecto). Lo mismo en inglés: «boards» y «Change the board».
@@ -87,5 +87,53 @@ Cómo leerlo:
 
 **P14 · en · notas de la versión · Media**
 - Actual: `respuestas-play-console.md` §4 solo tiene notas en español: «Primera versión de OsoGo: el juego OSO de lápiz y papel contra el oso o con amigos en el mismo móvil, sin conexión.»
-- Propuesta (en-US): «First version of OsoGo: the pencil-and-paper SOS game against the bear or with friends on the same phone, offline.» (114 caracteres; Play admite 500 por idioma)
+- Propuesta (en-US): «First version of OsoGo: the pencil-and-paper SOS game against the bear or with friends on the same phone, offline.» (114 caracteres; el límite habitual de Play es 500 por idioma, no comprobado en esta sesión)
 - Motivo: la ficha tiene dos idiomas y conviene que las notas también. Es traducción literal de la nota española, sin datos nuevos.
+
+## C. Búsqueda en Play (ASO)
+
+No hay datos de volumen de búsqueda ni de posiciones en Play, y nada de esto es una estimación de tráfico. Las propuestas solo buscan que la ficha use las palabras con las que cada texto ya nombra el juego: «OSO» y «lápiz y papel» en español; «SOS» y «pencil-and-paper» en inglés. Que sirvan para buscar el nombre, la descripción corta y la descripción completa (sobre todo sus primeras líneas, las que se ven antes de «Más información») es la práctica habitual de ASO, pero no lo he comprobado en esta sesión. Se descarta repetir palabras clave: la política de metadatos de Play lo prohíbe.
+
+**P15 · es · nombre · Media**
+- Actual: «OsoGo: papel y lápiz» (20/30)
+- Propuesta: «OsoGo: OSO de lápiz y papel» (27/30). Alternativa más corta, sin «lápiz y papel»: «OsoGo: el juego OSO» (19/30).
+- Motivo: el nombre del juego no aparece en el nombre de la app. Así coincide además con el orden del cuerpo, «lápiz y papel» (ahora el nombre dice «papel y lápiz»). «OsoGo: OSO…» repite sonido; si no gusta, mejor la alternativa.
+
+**P16 · en · nombre · Alta**
+- Actual: «OsoGo: Pencil & Paper» (21/30)
+- Propuesta: «OsoGo: SOS Pencil & Paper» (25/30). Variante en el límite: «OsoGo: SOS Pencil & Paper Game» (30/30).
+- Motivo: en inglés el juego se llama SOS (así lo dicen el texto en-US y la propia app). Hoy el nombre en-US no lo menciona, y «Oso» no significa nada para quien no habla español.
+
+**P17 · es · descripción corta · Alta**
+- Actual: «El clásico OSO de libreta contra un oso o con amigos, sin conexión.» (67/80)
+- Propuesta: «Clásico juego OSO de lápiz y papel: contra el oso o con amigos, sin conexión.» (77/80)
+- Motivo: reúne el nombre del juego, «lápiz y papel», los dos modos y «sin conexión». Pone «juego» delante de «OSO» (ver P23) y unifica «el oso» (P8).
+
+**P18 · en · descripción corta · Media**
+- Actual: «The classic notebook SOS game: play the bear or friends, fully offline.» (71/80)
+- Propuesta: «The classic pencil-and-paper SOS game: play the bear or friends, offline.» (73/80)
+- Motivo: «pencil-and-paper» es como el propio texto en-US describe el juego y coincide con el nombre. Quita «fully» (P10).
+
+**P19 · es y en · primeras líneas de la descripción completa · Media**
+- Actual (es): «OsoGo es el juego de lápiz y papel OSO de toda la vida, con estilo de libreta y un oso como mascota. Por turnos, pon una O o una S…»
+- Propuesta (es): «OsoGo es el juego OSO de lápiz y papel de toda la vida, con estilo de libreta y un oso como mascota. Juega solo contra el oso o con amigos, de 2 a 6 jugadores en el mismo móvil. Por turnos, pon una O o una S en la cuadrícula; quien complete OSO suma un punto.»
+- Actual (en): «OsoGo is the classic pencil-and-paper SOS game with a notebook look and a bear as your mascot. Take turns…»
+- Propuesta (en): «OsoGo is the classic pencil-and-paper SOS game, with a notebook look and a bear as your mascot. Play solo against the bear, or with 2 to 6 players on one phone. Take turns putting an S or an O on the grid; whoever completes SOS scores a point.»
+- Motivo: ahora «de 2 a 6 jugadores» y el modo de un jugador solo salen en la lista de más abajo. Con la frase nueva, el primer párrafo (lo que se ve sin desplegar) ya dice que se puede jugar solo o en grupo. Todos los datos están ya en la ficha.
+
+**P20 · es y en · viñeta de partida local · Baja**
+- Actual (en): «Local game: 2 to 6 players on the same phone, on 8×8, 16×16 and 32×32 boards.»
+- Propuesta (en): «Local game: pass-and-play for 2 to 6 players on one phone, on 8×8, 16×16 and 32×32 boards.»
+- Actual (es): «Partida local: de 2 a 6 jugadores en el mismo móvil, con tableros de 8×8, 16×16 y 32×32.»
+- Propuesta (es): «Partida local: de 2 a 6 jugadores en el mismo móvil, pasándolo en cada turno, con tableros de 8×8, 16×16 y 32×32.»
+- Motivo: en inglés, «pass-and-play» es el término corriente para el multijugador en un solo dispositivo. Lo respalda la app: «Pass the phone around on each turn» (captura 2).
+
+**P21 · es y en · palabras que NO conviene añadir · Alta**
+- Actual: no aparecen; se deja constancia para que nadie las añada en otra revisión.
+- Propuesta: no usar «tres en raya» / «tic-tac-toe» ni nombres de otras apps. Tampoco «gratis» / «free» ni «mejor» / «best» en el nombre, ni listas de palabras clave sueltas al final de la descripción. Con «juego de mesa» / «board game», no forzarlo: OSO es un juego de lápiz y papel, y la categoría «Juegos → Tablero» ya lo sitúa.
+- Motivo: el tres en raya es otro juego, y nombrarlo sería engañoso. La política de metadatos de Play prohíbe las palabras clave irrelevantes o repetidas y las promocionales en el nombre (el validador del repositorio ya avisa de «gratis» y «free» en el nombre).
+
+**P22 · respuestas-play-console.md §1 · etiquetas · Media**
+- Actual: «Etiquetas: Tablero, Puzle, Para un jugador.»
+- Propuesta: si la lista de etiquetas de Play Console tiene alguna de multijugador o multijugador local, añadirla (o ponerla en lugar de «Puzle»).
+- Motivo: la partida local de 2 a 6 jugadores es uno de los dos modos principales, y con «Para un jugador» como única etiqueta de modo queda fuera. No sé qué etiquetas exactas ofrece hoy Play Console: hay que mirarlo en el formulario.
