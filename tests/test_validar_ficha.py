@@ -100,6 +100,28 @@ class Textos(ConCopia):
         self._cambiar("OsoGo: papel y lápiz", "OsoGo \U0001F43B")
         self.assertTrue(any("emojis" in a for a in vf.validar(self.dir).avisos))
 
+    def test_simbolo_en_corta_es_aviso(self):
+        self._cambiar("El clásico OSO", "\u2605 El clásico OSO")
+        self.assertTrue(any("Descripción corta" in a and "\u2605" in a for a in vf.validar(self.dir).avisos))
+
+    def test_puntuacion_repetida_es_aviso(self):
+        self._cambiar("sin conexión.\n**Descripción completa", "sin conexión!!\n**Descripción completa")
+        self.assertTrue(any("repite signos" in a for a in vf.validar(self.dir).avisos))
+
+    def test_mayusculas_en_corta_es_aviso(self):
+        self._cambiar("El clásico OSO de libreta", "El MEJOR OSO de libreta")
+        avisos = [a for a in vf.validar(self.dir).avisos if "mayúsculas" in a]
+        self.assertEqual(len(avisos), 1, avisos)
+        self.assertIn(": MEJOR", avisos[0])  # OSO es el nombre del juego: no cuenta
+
+    def test_nombre_en_mayusculas_es_aviso(self):
+        self._cambiar("OsoGo: papel y lápiz", "OSOGO: PAPEL Y LÁPIZ")
+        self.assertTrue(any("Nombre" in a and "OSOGO, PAPEL, LÁPIZ" in a for a in vf.validar(self.dir).avisos))
+
+    def test_repo_sin_avisos_de_estilo(self):
+        avisos = vf.validar(RAIZ).avisos
+        self.assertFalse([a for a in avisos if a.startswith("[")], avisos)
+
     def test_falta_idioma_es_error(self):
         self._cambiar("## en-US", "## fr-FR")
         self.assertTrue(any("en-US" in e for e in vf.validar(self.dir).errores))

@@ -39,7 +39,16 @@ PALABRAS_VETADAS_TITULO = [
     "sale", "descuento", "discount", "millones", "million", "popular",
 ]
 
+# Emojis y símbolos gráficos (★, ✓, ♥, ☀...): bloques U+1F300-1FAFF y U+2600-27BF.
 EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF]")
+
+# Estilo en nombre y descripción corta. La ayuda de Play («Metadata») prohíbe
+# emojis y mayúsculas sostenidas en el nombre; aplicarlo también a la
+# descripción corta y avisar de signos repetidos es recomendación no verificada.
+PUNTUACION_REPETIDA_RE = re.compile(r"[!?¡¿]{2,}|\.{2,}|,{2,}")
+MAYUSCULAS_RE = re.compile(r"\b[^\W\d_a-zà-ÿ]{3,}\b")  # 3+ letras: deja pasar IA, AI, 3D
+# Palabras en mayúsculas que son el nombre del juego, no un grito.
+SIGLAS_PERMITIDAS = {"OSO", "SOS"}
 
 
 @dataclass
@@ -109,17 +118,21 @@ def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | Non
             else:
                 inf.bien(f"[{idioma}] «{etiqueta}»: {n}/{lim} caracteres")
             if EMOJI_RE.search(texto):
-                inf.aviso(f"[{idioma}] «{etiqueta}» contiene emojis")
+                inf.aviso(f"[{idioma}] «{etiqueta}» contiene emojis o símbolos ({''.join(EMOJI_RE.findall(texto))})")
             if "  " in texto.replace("\n", " ") and clave != "completa":
                 inf.aviso(f"[{idioma}] «{etiqueta}» tiene espacios dobles")
             if texto != texto.strip():
                 inf.aviso(f"[{idioma}] «{etiqueta}» empieza o acaba con espacios")
+            if clave != "completa":
+                if PUNTUACION_REPETIDA_RE.search(texto):
+                    inf.aviso(f"[{idioma}] «{etiqueta}» repite signos de puntuación (!!, ??, ...)")
+                gritos = [p for p in MAYUSCULAS_RE.findall(texto) if p not in SIGLAS_PERMITIDAS]
+                if gritos:
+                    inf.aviso(f"[{idioma}] «{etiqueta}» tiene palabras en mayúsculas: {', '.join(gritos)}")
         nombre = campos.get("nombre") or ""
         for palabra in PALABRAS_VETADAS_TITULO:
             if re.search(r"(?<!\w)" + re.escape(palabra) + r"(?!\w)", nombre, flags=re.IGNORECASE):
                 inf.aviso(f"[{idioma}] el nombre contiene «{palabra}» (política de metadatos)")
-        if nombre and nombre.isupper():
-            inf.aviso(f"[{idioma}] el nombre está todo en mayúsculas")
     return todo
 
 
