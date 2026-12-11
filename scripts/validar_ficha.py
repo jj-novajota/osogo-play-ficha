@@ -62,7 +62,7 @@ def extraer_secciones(md: str) -> dict[str, str]:
     """Devuelve {idioma: texto de la sección} para cada '## xx-YY'."""
     # Se corta en cualquier título '## ...' para que, p. ej., '## Declaraciones'
     # no se cuele dentro de la descripción completa del último idioma.
-    partes = re.split(r"^## (.+?)\s*$", md, flags=re.M)
+    partes = re.split(r"^## (.+?)\s*$", md, flags=re.MULTILINE)
     return {partes[i]: partes[i + 1] for i in range(1, len(partes) - 1, 2)}
 
 
@@ -70,7 +70,7 @@ def extraer_campos(seccion: str, etiquetas: dict[str, str]) -> dict[str, str | N
     campos: dict[str, str | None] = {}
     for clave, etiqueta in etiquetas.items():
         # **Etiqueta (≤N):** texto   — el texto puede seguir en las líneas siguientes
-        m = re.search(r"^\*\*" + re.escape(etiqueta) + r"[^*]*:\*\*[ \t]*(.*)$", seccion, flags=re.M)
+        m = re.search(r"^\*\*" + re.escape(etiqueta) + r"[^*]*:\*\*[ \t]*(.*)$", seccion, flags=re.MULTILINE)
         if not m:
             campos[clave] = None
             continue
@@ -79,7 +79,7 @@ def extraer_campos(seccion: str, etiquetas: dict[str, str]) -> dict[str, str | N
             campos[clave] = en_linea
         else:
             resto = seccion[m.end():]
-            fin = re.search(r"^\*\*[^*]+:\*\*", resto, flags=re.M)
+            fin = re.search(r"^\*\*[^*]+:\*\*", resto, flags=re.MULTILINE)
             campos[clave] = (resto[: fin.start()] if fin else resto).strip("\n").rstrip()
     return campos
 
@@ -115,7 +115,7 @@ def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | Non
                 inf.aviso(f"[{idioma}] «{etiqueta}» empieza o acaba con espacios")
         nombre = campos.get("nombre") or ""
         for palabra in PALABRAS_VETADAS_TITULO:
-            if re.search(r"(?<!\w)" + re.escape(palabra) + r"(?!\w)", nombre, flags=re.I):
+            if re.search(r"(?<!\w)" + re.escape(palabra) + r"(?!\w)", nombre, flags=re.IGNORECASE):
                 inf.aviso(f"[{idioma}] el nombre contiene «{palabra}» (política de metadatos)")
         if nombre and nombre.isupper():
             inf.aviso(f"[{idioma}] el nombre está todo en mayúsculas")
