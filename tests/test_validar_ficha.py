@@ -7,7 +7,9 @@ import shutil
 import sys
 import tempfile
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
@@ -21,11 +23,11 @@ except ImportError:  # pragma: no cover
 
 
 @contextlib.contextmanager
-def sin_pillow():
+def sin_pillow() -> Iterator[None]:
     """Simula que Pillow no está instalado mientras dura el bloque."""
     real_import = builtins.__import__
 
-    def falso_import(nombre, *a, **k):
+    def falso_import(nombre: str, *a: Any, **k: Any) -> Any:
         if nombre == "PIL" or nombre.startswith("PIL."):
             raise ImportError(nombre)
         return real_import(nombre, *a, **k)
@@ -38,6 +40,7 @@ def sin_pillow():
 
 
 def copia_repo() -> Path:
+    """Copia los .md y .png del repositorio a una carpeta temporal."""
     tmp = Path(tempfile.mkdtemp())
     for f in RAIZ.iterdir():
         if f.is_file() and (f.suffix in {".md", ".png"}):
@@ -65,13 +68,14 @@ class RepoReal(unittest.TestCase):
 class ConCopia(unittest.TestCase):
     """Base: cada prueba trabaja sobre una copia temporal del repositorio."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.dir = copia_repo()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         shutil.rmtree(self.dir)
 
-    def _cambiar(self, viejo, nuevo, fichero="ficha-play.md"):
+    def _cambiar(self, viejo: str, nuevo: str, fichero: str = "ficha-play.md") -> None:
+        """Sustituye la primera aparición de «viejo» (que debe existir) en un fichero de la copia."""
         p = self.dir / fichero
         s = p.read_text(encoding="utf-8")
         self.assertIn(viejo, s)
@@ -157,7 +161,7 @@ class Ficheros(ConCopia):
 
 
 class Paridad(ConCopia):
-    def _avisos_paridad(self):
+    def _avisos_paridad(self) -> list[str]:
         return [a for a in vf.validar(self.dir).avisos if a.startswith("Paridad")]
 
     def test_repo_sin_avisos_de_paridad(self):
@@ -255,7 +259,7 @@ class Imagenes(ConCopia):
 class Coherencia(ConCopia):
     RESP = "respuestas-play-console.md"
 
-    def _avisos(self):
+    def _avisos(self) -> list[str]:
         return [a for a in vf.validar(self.dir).avisos if a.startswith("La descripción")]
 
     def test_contradicciones_detectadas_en_repo(self):
@@ -289,7 +293,7 @@ class Coherencia(ConCopia):
 
 
 class LineaDeOrdenes(ConCopia):
-    def _main(self, *args):
+    def _main(self, *args: str) -> tuple[int, str]:
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             codigo = vf.main([str(self.dir), *args])

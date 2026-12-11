@@ -56,17 +56,22 @@ SIGLAS_PERMITIDAS = {"OSO", "SOS"}
 
 @dataclass
 class Informe:
+    """Resultado de la validación: errores (bloquean), avisos (no bloquean) y comprobaciones superadas."""
+
     errores: list[str] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
     ok: list[str] = field(default_factory=list)
 
     def error(self, m: str) -> None:
+        """Anota algo que incumple un requisito de Play."""
         self.errores.append(m)
 
     def aviso(self, m: str) -> None:
+        """Anota algo que conviene revisar pero no impide publicar."""
         self.avisos.append(m)
 
     def bien(self, m: str) -> None:
+        """Anota una comprobación superada."""
         self.ok.append(m)
 
 
@@ -88,6 +93,11 @@ def extraer_secciones(md: str) -> dict[str, str]:
 
 
 def extraer_campos(seccion: str, etiquetas: dict[str, str]) -> dict[str, str | None]:
+    """Devuelve {campo: texto} de una sección; None si el campo no aparece.
+
+    Cada campo es una línea «**Etiqueta (≤N):** texto»; si tras la etiqueta no hay
+    texto, el campo ocupa las líneas siguientes hasta la próxima etiqueta en negrita.
+    """
     campos: dict[str, str | None] = {}
     for clave, etiqueta in etiquetas.items():
         # **Etiqueta (≤N):** texto   — el texto puede seguir en las líneas siguientes
@@ -106,6 +116,7 @@ def extraer_campos(seccion: str, etiquetas: dict[str, str]) -> dict[str, str | N
 
 
 def validar_textos(carpeta: Path, inf: Informe) -> dict[str, dict[str, str | None]]:
+    """Comprueba longitudes y estilo de los textos de cada idioma y devuelve los campos leídos."""
     ruta = carpeta / "ficha-play.md"
     if not ruta.exists():
         inf.error("No existe ficha-play.md")
@@ -209,6 +220,8 @@ def validar_paridad(campos: dict[str, dict[str, str | None]], inf: Informe) -> N
 # ---------------------------------------------------------------- imágenes
 @dataclass
 class InfoImagen:
+    """Medidas, modo de color (RGB, RGBA, P, PA = paleta con transparencia...), formato y peso."""
+
     ancho: int
     alto: int
     modo: str  # RGB, RGBA, P, L...
@@ -300,10 +313,12 @@ def legible(info: InfoImagen) -> bool:
 
 
 def tiene_alfa(info: InfoImagen) -> bool:
+    """True si la imagen tiene canal alfa o transparencia de paleta."""
     return info.modo in {"RGBA", "LA", "PA"}
 
 
 def validar_imagenes(carpeta: Path, inf: Informe) -> None:
+    """Comprueba icono, gráfico de funciones y capturas contra los requisitos de Play."""
     # Icono: 512×512, PNG de 32 bits (con alfa), ≤ 1024 KB.
     icono = carpeta / "icono-512.png"
     if not icono.exists():
@@ -322,8 +337,8 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
             inf.bien(f"icono-512.png: 512×512 PNG {i.modo}, {i.bytes // 1024} KB")
         if legible(i) and not tiene_alfa(i):
             inf.aviso(
-                f"icono-512.png es PNG {i.modo} (24 bits, sin canal alfa); la ayuda de Play lo pone como requisito: «32-bit PNG (with alpha)». "
-                "Comprobar en Play Console si lo acepta antes de rehacerlo"
+                f"icono-512.png es PNG {i.modo} (24 bits, sin canal alfa); la ayuda de Play lo pone como requisito: "
+                "«32-bit PNG (with alpha)». Comprobar en Play Console si lo acepta antes de rehacerlo"
             )
 
     # Gráfico de funciones: 1024×500, JPEG o PNG de 24 bits sin alfa (la ayuda no da peso máximo).
@@ -353,7 +368,10 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
     else:
         inf.bien(f"{len(capturas)} capturas de teléfono (mínimo 2, máximo 8)")
     if 2 <= len(capturas) < 4:
-        inf.aviso(f"Solo {len(capturas)} capturas: Play recomienda al menos 4 (de 1080 px o más) para optar a formatos de recomendación")
+        inf.aviso(
+            f"Solo {len(capturas)} capturas: Play recomienda al menos 4 (de 1080 px o más) "
+            "para optar a formatos de recomendación"
+        )
     for c in capturas:
         ci = leer_imagen(c)
         if not legible(ci):
@@ -415,6 +433,7 @@ def validar_afirmaciones(ficha: str, resp: str, inf: Informe) -> None:
 
 
 def validar_coherencia(carpeta: Path, inf: Informe) -> None:
+    """Busca contradicciones entre ficha-play.md y respuestas-play-console.md (solo AVISOS)."""
     f = carpeta / "ficha-play.md"
     r = carpeta / "respuestas-play-console.md"
     if not r.exists():
@@ -444,6 +463,7 @@ def validar_coherencia(carpeta: Path, inf: Informe) -> None:
 
 
 def validar(carpeta: Path) -> Informe:
+    """Ejecuta todas las comprobaciones sobre la carpeta y devuelve el informe."""
     inf = Informe()
     validar_paridad(validar_textos(carpeta, inf), inf)
     validar_imagenes(carpeta, inf)
