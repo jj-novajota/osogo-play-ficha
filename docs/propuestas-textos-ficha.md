@@ -137,3 +137,64 @@ No hay datos de volumen de búsqueda ni de posiciones en Play, y nada de esto es
 - Actual: «Etiquetas: Tablero, Puzle, Para un jugador.»
 - Propuesta: si la lista de etiquetas de Play Console tiene alguna de multijugador o multijugador local, añadirla (o ponerla en lugar de «Puzle»).
 - Motivo: la partida local de 2 a 6 jugadores es uno de los dos modos principales, y con «Para un jugador» como única etiqueta de modo queda fuera. No sé qué etiquetas exactas ofrece hoy Play Console: hay que mirarlo en el formulario.
+
+## D. Legibilidad y accesibilidad
+
+**P23 · es · «OSO» y «oso» seguidos · Alta**
+- Actual: «El clásico OSO de libreta contra un oso…»
+- Propuesta: la descripción corta de P17 («Clásico juego OSO de lápiz y papel: contra el oso…»). En general, nombrar el juego como «juego OSO» la primera vez que salga en cada campo.
+- Motivo: un lector de pantalla pronuncia igual «OSO» y «oso», así que lo que se oye es «el clásico oso de libreta contra un oso». Con «juego» delante queda claro cuál es cuál. Las mayúsculas solo distinguen a quien lee.
+
+**P24 · es y en · símbolos «•» y «×» · Baja**
+- Actual: viñetas con «•» y tamaños con «×» (8×8, 16×16, 32×32).
+- Propuesta: mantenerlos y escuchar la ficha publicada (o la de prueba interna) con TalkBack, en español y en inglés, antes de decidir. No sustituir «×» por la letra «x», porque se leería «equis».
+- Motivo: no sé con certeza cómo los lee TalkBack en la ficha de Play. Lo más probable es que «×» se lea como «por» / «times» o como «signo de multiplicación», y que «•» se lea o se salte según la versión. Es un punto a comprobar, no un fallo confirmado.
+
+**P25 · es y en · monedas del juego sin explicar · Alta** (revisión de Legal, ver P28 y P32)
+- Actual: «lápices», «miel» y «mesas con entrada en lápices» aparecen sin decir qué son.
+- Propuesta: una frase después de las viñetas: «Los lápices y la miel son monedas del juego: no se compran con dinero real.» / «Pencils and honey are in-game currencies: they can't be bought with real money.»
+- Motivo: quien no conoce la app no sabe qué es «entrar en una mesa con lápices», y puede pensar que hay pagos. La frase sale de lo que ya dicen los documentos: `ficha-play.md` («Sin compras») y `respuestas-play-console.md` («lápices virtuales, sin dinero real, que no se compran ni se canjean»). Como es una afirmación sobre compras, la tiene que validar Legal, sobre todo por el botón «+» junto a la miel (Q7).
+
+**P26 · es · coloquialismos de España · Baja**
+- Actual: «libreta del cole», «de toda la vida», «móvil».
+- Propuesta: dejarlos para es-ES. Si más adelante se añade una ficha es-419 (Latinoamérica), revisarlos allí («celular», «escuela»…).
+- Motivo: son naturales en España. Pero si no hay ficha es-419, Play podría enseñar la es-ES a usuarios de Latinoamérica: la distribución prevista es «por defecto todos» los países (§4).
+
+## E. Afirmaciones que deben coincidir con la app y con las declaraciones
+
+En esta sección **no se propone cambiar ningún texto legal ni de privacidad**. Solo se señala qué frase hay que comprobar contra el AAB final y contra las respuestas de Play Console. La política de privacidad no se ha revisado.
+
+**P27 · «Sin anuncios.» / «No ads.» · Alta**
+- Actual: esa frase en las dos fichas. Coincide con «Anuncios: No» y con «No contiene anuncios».
+- Propuesta: sin cambio de texto. Antes de enviar, comprobar que el AAB que se suba no lleva ningún SDK de anuncios.
+- Motivo: es una afirmación verificable de la ficha y debe coincidir con la declaración de anuncios.
+
+**P28 · «No hay compras» / «No purchases» · Alta** (Q7)
+- Actual: «No hay compras: lo que ganas se queda en tu móvil.» / «No purchases: what you win stays on your phone.»
+- Propuesta: sin cambio de texto. Comprobar qué hace el botón «+» junto al contador de miel (captura 1).
+- Motivo: un «+» junto a una moneda suele llevar a comprarla. Si en esta app lleva a cualquier pago, la frase y el cuestionario IARC («permite compras digitales: No») dejarían de ser ciertos.
+
+**P29 · «sin conexión» / «offline» (y «fully offline») · Media**
+- Actual: «Funciona sin conexión y sin cuenta.» / «Works offline, no account needed.», y en la descripción corta en-US, «fully offline».
+- Propuesta: sin cambio legal; en P10 solo se quita «fully». Resolver antes la contradicción de permisos: `ficha-play.md` dice «solo INTERNET (declarado por Capacitor)» y `respuestas-play-console.md` dice «SIN permiso INTERNET».
+- Motivo: «sin conexión» puede ser cierto aunque se declare INTERNET, pero entonces la frase de Seguridad de datos «la app ni siquiera declara INTERNET» sería falsa. Esa frase no es de la ficha, pero sale de la misma comprobación.
+
+**P30 · «práctica gratis» / «Free practice» · Media** (Q3)
+- Actual: «También hay práctica gratis.» / «Free practice too.»
+- Propuesta: «También hay partidas de práctica que no cuestan lápices.» / «Practice games cost no pencils.», si eso es lo que significa (P3).
+- Motivo: en una app gratuita y sin compras, «gratis» da a entender que el resto de la app se paga.
+
+**P31 · «lo que ganas se queda en tu móvil» / «what you win stays on your phone» · Media**
+- Actual: esa frase.
+- Propuesta: sin cambio (es la frase de datos marcada para Legal en la cabecera de `ficha-play.md`). Solo dos apuntes para Legal: «lo que ganas» / «what you win» puede sonar a premios; y la frase no dice que, si se desinstala la app o se usa «Borrar mis datos», el progreso se pierde.
+- Motivo: es el texto que la propia ficha marca como de revisión obligatoria por Legal.
+
+**P32 · mesas con entrada en lápices y el bote · Alta** (Q11)
+- Actual: la ficha dice «mesas con entrada en lápices» / «tables you enter with pencils». La app dice «Play for the pot against the robot bear» (captura 1). `respuestas-play-console.md` §5.1 habla de «Mesas con bote en lápices» y responde «Juegos de azar simulados: No».
+- Propuesta: sin cambio de texto hasta que Legal decida. Que la ficha y la app describan la mecánica igual (entrada, bote o las dos cosas) y que esa descripción sirva de argumento para la respuesta IARC. Evitar en la ficha palabras de casino («apuesta», «bet», «jackpot»).
+- Motivo: si un revisor de Play ve «pot» en la app y la ficha solo habla de «entrada», puede parecer que se oculta la mecánica. «Tables» / «mesas» con bote recuerda a una mesa de juego.
+
+**P33 · tono infantil y público 13+ · Media**
+- Actual: «libreta del cole», «un oso como mascota», el oso de dibujos de las capturas. El público declarado es 13+ y la app no está dirigida a niños; además, los dos documentos lo dicen de forma distinta («13+ o general» frente a «13-15, 16-17 y 18+»).
+- Propuesta: sin cambio de texto. Que Legal lo tenga en cuenta al responder «¿Puede atraer a menores de 13?» (§2), y unificar las dos versiones del público.
+- Motivo: Play evalúa también los textos y gráficos de la ficha para decidir si una app atrae a niños.
