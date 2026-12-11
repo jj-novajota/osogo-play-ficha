@@ -189,7 +189,7 @@ En esta sección **no se propone cambiar ningún texto legal ni de privacidad**.
 - Propuesta: sin cambio (es la frase de datos marcada para Legal en la cabecera de `ficha-play.md`). Solo dos apuntes para Legal: «lo que ganas» / «what you win» puede sonar a premios; y la frase no dice que, si se desinstala la app o se usa «Borrar mis datos», el progreso se pierde.
 - Motivo: es el texto que la propia ficha marca como de revisión obligatoria por Legal.
 
-**P32 · mesas con entrada en lápices y el bote · Alta** (Q11)
+**P32 · mesas con entrada en lápices y el bote · Alta** (Q10)
 - Actual: la ficha dice «mesas con entrada en lápices» / «tables you enter with pencils». La app dice «Play for the pot against the robot bear» (captura 1). `respuestas-play-console.md` §5.1 habla de «Mesas con bote en lápices» y responde «Juegos de azar simulados: No».
 - Propuesta: sin cambio de texto hasta que Legal decida. Que la ficha y la app describan la mecánica igual (entrada, bote o las dos cosas) y que esa descripción sirva de argumento para la respuesta IARC. Evitar en la ficha palabras de casino («apuesta», «bet», «jackpot»).
 - Motivo: si un revisor de Play ve «pot» en la app y la ficha solo habla de «entrada», puede parecer que se oculta la mecánica. «Tables» / «mesas» con bote recuerda a una mesa de juego.
@@ -198,3 +198,65 @@ En esta sección **no se propone cambiar ningún texto legal ni de privacidad**.
 - Actual: «libreta del cole», «un oso como mascota», el oso de dibujos de las capturas. El público declarado es 13+ y la app no está dirigida a niños; además, los dos documentos lo dicen de forma distinta («13+ o general» frente a «13-15, 16-17 y 18+»).
 - Propuesta: sin cambio de texto. Que Legal lo tenga en cuenta al responder «¿Puede atraer a menores de 13?» (§2), y unificar las dos versiones del público.
 - Motivo: Play evalúa también los textos y gráficos de la ficha para decidir si una app atrae a niños.
+
+## Preguntas para Jesús
+
+Son datos que no están en el repositorio y de los que dependen algunas propuestas. Hasta tener respuesta, esas propuestas no deberían pasar a la ficha.
+
+- **Q1.** ¿Cómo se llaman en la interfaz en español los modos, la tienda y las monedas? Por ejemplo, ¿«Contra el oso», «Partida local», «Tienda», «lápices», «miel»? ¿Y los papeles del tablero («cuadriculado», «papel rosa», «pergamino», «pizarra»; en inglés «graph paper», «pink paper», «parchment», «chalkboard»)? La ficha debería usar los mismos nombres que la app en cada idioma. Las capturas solo muestran la interfaz en inglés.
+- **Q2.** ¿Los «10 niveles» son las propias mesas (de «la libreta del cole» a «la cátedra») o una dificultad aparte? ¿«La libreta del cole» y «la cátedra» son nombres de mesas? Si lo son, ¿van con mayúscula? (P3)
+- **Q3.** ¿Qué significa «práctica gratis»: partidas que no cuestan lápices, o algo más? (P3, P30)
+- **Q4.** ¿Las casillas doradas, las minas, las letras sorpresa, las rachas y las tormentas son solo del modo arcade? ¿Hay arcade tanto contra el oso como en partida local? (P5)
+- **Q5.** ¿Qué es una «racha»: varias jugadas seguidas que puntúan dentro de la partida, días seguidos jugando u otra cosa? (P5)
+- **Q6.** ¿El «reto de lápices» es uno al día o hay varios? ¿En qué consiste? (P6, P9)
+- **Q7.** ¿Qué hace el «+» junto al contador de miel (captura 1)? ¿La miel solo llega como regalo o también se gana jugando? (P4, P25, P28)
+- **Q8.** Para la frase de la regla: al completar OSO, ¿se vuelve a tirar? ¿Valen horizontal, vertical y diagonal? Si la app hace algo distinto de lo habitual, conviene decirlo. Si no, la regla puede quedarse como está.
+- **Q9.** ¿Vas a hacer capturas en español para la ficha es-ES y un gráfico de funciones con «SOS» para la en-US, o se quedan los mismos gráficos en los dos idiomas? (P13)
+- **Q10.** ¿En español, la app también habla de «bote»? ¿Cómo quieres que la ficha describa las mesas: entrada, bote o las dos cosas? Se decide con Legal y con la respuesta IARC. (P32)
+- **Q11.** Hay países de habla hispana fuera de España en la distribución. ¿Quieres que el texto es-ES mencione una vez que el juego también se conoce como «SOS»? No tengo datos de cómo se llama en cada país, así que no lo propongo sin tu confirmación.
+
+## Anexo · texto completo con las propuestas aplicadas
+
+Sirve para hacerse una idea del resultado. Incluye P1 a P6, P11, P12, P19, P20, P25 y P30. La última frase (anuncios, compras y datos) se deja como está. Longitud: es-ES 1076/4000 y en-US 997/4000 caracteres.
+
+Pendiente de respuesta: Q2 y Q3 (viñeta del oso), Q4 y Q5 (arcade), Q6 (reto), Q7 y Legal (frase de las monedas), Q1 (nombres exactos).
+
+### es-ES · descripción completa
+
+```text
+OsoGo es el juego OSO de lápiz y papel de toda la vida, con estilo de libreta y un oso como mascota. Juega solo contra el oso o con amigos, de 2 a 6 jugadores en el mismo móvil. Por turnos, pon una O o una S en la cuadrícula; quien complete OSO suma un punto.
+
+MODOS
+• Contra el oso: juega contra el oso robot, con 10 niveles. Entra en sus mesas con lápices, desde la libreta del cole hasta la cátedra. También hay partidas de práctica que no cuestan lápices.
+• Partida local: de 2 a 6 jugadores en el mismo móvil, pasándolo en cada turno, con tableros de 8×8, 16×16 y 32×32.
+• Modo clásico o arcade: el arcade añade casillas doradas, minas, letras sorpresa, rachas y tormentas.
+
+Y cada día, un regalo de lápices y un reto.
+
+PERSONALIZA TU LIBRETA
+En la tienda, cambia el papel del tablero (cuadriculado, papel rosa, pergamino, pizarra…) y el color de tus letras con la miel que recibes de regalo.
+
+Los lápices y la miel son monedas del juego: no se compran con dinero real.
+
+Funciona sin conexión y sin cuenta. Sin anuncios. No hay compras: lo que ganas se queda en tu móvil.
+```
+
+### en-US · full description
+
+```text
+OsoGo is the classic pencil-and-paper SOS game, with a notebook look and a bear as your mascot. Play solo against the bear, or with 2 to 6 players on one phone. Take turns putting an S or an O on the grid; whoever completes SOS scores a point.
+
+MODES
+• Play the bear: take on the robot bear, with 10 levels. Enter its tables with pencils, from the school notebook to the professor's chair. Practice games cost no pencils.
+• Local game: pass-and-play for 2 to 6 players on one phone, on 8×8, 16×16 and 32×32 boards.
+• Classic or Arcade mode: Arcade adds golden squares, mines, surprise letters, streaks and storms.
+
+Plus a daily pencil gift and a challenge.
+
+MAKE YOUR NOTEBOOK YOURS
+In the shop, change your board style (graph paper, pink paper, parchment, chalkboard…) and your letter color with the honey you get as a gift.
+
+Pencils and honey are in-game currencies: they can't be bought with real money.
+
+Works offline, no account needed. No ads. No purchases: what you win stays on your phone.
+```
