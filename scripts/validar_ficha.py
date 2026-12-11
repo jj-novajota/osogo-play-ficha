@@ -7,12 +7,15 @@ No modifica ningún fichero. Comprueba:
   3. Coherencia entre ficha-play.md y respuestas-play-console.md
      (avisos, no errores: decidir qué es cierto le toca a una persona).
 
-Uso:  python3 scripts/validar_ficha.py [carpeta]
-Sale con código 1 si hay ERRORES; los AVISOS no cambian el código de salida.
-Requiere Pillow solo para la parte de imágenes (si falta, se lee la cabecera PNG a mano).
+Uso:  python3 scripts/validar_ficha.py [carpeta] [--json] [--estricto]
+Sale con código 1 si hay ERRORES; los AVISOS no cambian el código de salida
+salvo con --estricto. Con --json imprime el informe en JSON.
+Pillow es opcional: si falta, se leen a mano las cabeceras PNG y JPEG.
 """
 from __future__ import annotations
 
+import argparse
+import json
 import re
 import struct
 import sys
@@ -438,18 +441,34 @@ def validar(carpeta: Path) -> Informe:
     return inf
 
 
-def main(argv: list[str]) -> int:
-    carpeta = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
-    inf = validar(carpeta)
-    for m in inf.ok:
-        print(f"OK     {m}")
-    for m in inf.avisos:
-        print(f"AVISO  {m}")
-    for m in inf.errores:
-        print(f"ERROR  {m}")
-    print(f"\n{len(inf.ok)} OK · {len(inf.avisos)} avisos · {len(inf.errores)} errores")
-    return 1 if inf.errores else 0
+def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada de la línea de órdenes. Devuelve el código de salida."""
+    parser = argparse.ArgumentParser(description="Valida la ficha de Google Play de OsoGo (solo lectura).")
+    parser.add_argument(
+        "carpeta", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent,
+        help="carpeta con ficha-play.md, respuestas-play-console.md y las imágenes (por defecto, la raíz del repo)",
+    )
+    parser.add_argument("--json", action="store_true", help="imprimir el informe en JSON")
+    parser.add_argument("--estricto", action="store_true", help="salir con código 1 también si hay AVISOS")
+    args = parser.parse_args(argv)
+    if not args.carpeta.is_dir():
+        parser.error(f"no existe la carpeta {args.carpeta}")
+    inf = validar(args.carpeta)
+    if args.json:
+        print(json.dumps(
+            {"carpeta": str(args.carpeta), "ok": inf.ok, "avisos": inf.avisos, "errores": inf.errores},
+            ensure_ascii=False, indent=2,
+        ))
+    else:
+        for m in inf.ok:
+            print(f"OK     {m}")
+        for m in inf.avisos:
+            print(f"AVISO  {m}")
+        for m in inf.errores:
+            print(f"ERROR  {m}")
+        print(f"\n{len(inf.ok)} OK · {len(inf.avisos)} avisos · {len(inf.errores)} errores")
+    return 1 if inf.errores or (args.estricto and inf.avisos) else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main())

@@ -18,7 +18,12 @@ Material de trabajo para la ficha de OsoGo (`com.novajota.oso`) en Google Play. 
 python3 scripts/validar_ficha.py
 ```
 
-Sale con código 1 si hay errores (texto demasiado largo, imagen con medidas o formato no admitidos). Los avisos (contradicciones entre documentos, recomendaciones de Play) no bloquean. Pillow es opcional: sin él, las medidas se leen de la cabecera PNG.
+Sale con código 1 si hay errores (texto demasiado largo, imagen con medidas o formato no admitidos o ilegible). Los avisos (contradicciones entre documentos, diferencias entre es-ES y en-US, recomendaciones de Play) no bloquean, salvo con `--estricto`. Con `--json` el informe sale en JSON. Pillow es opcional: sin él, las medidas se leen de las cabeceras PNG y JPEG.
+
+```bash
+python3 scripts/validar_ficha.py --estricto   # falla también con avisos
+python3 scripts/validar_ficha.py --json       # informe para otras herramientas
+```
 
 ```bash
 python3 -m unittest discover -s tests -v

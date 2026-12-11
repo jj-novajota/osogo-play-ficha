@@ -1,6 +1,8 @@
 """Pruebas del validador de la ficha. Ejecutar: python3 -m unittest discover -s tests"""
 import builtins
 import contextlib
+import io
+import json
 import shutil
 import sys
 import tempfile
@@ -257,6 +259,39 @@ class Coherencia(ConCopia):
         self._cambiar(" Sin anuncios.", "")
         self._cambiar("| Anuncios | **No contiene anuncios**", "| Anuncios | **Sí**", self.RESP)
         self.assertFalse(any("sin anuncios" in a for a in self._avisos()))
+
+
+class LineaDeOrdenes(ConCopia):
+    def _main(self, *args):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            codigo = vf.main([str(self.dir), *args])
+        return codigo, salida.getvalue()
+
+    def test_avisos_no_fallan_por_defecto(self):
+        codigo, salida = self._main()
+        self.assertEqual(codigo, 0)
+        self.assertIn("AVISO", salida)
+
+    def test_estricto_falla_con_avisos(self):
+        self.assertEqual(self._main("--estricto")[0], 1)
+
+    def test_errores_fallan(self):
+        (self.dir / "icono-512.png").unlink()
+        self.assertEqual(self._main()[0], 1)
+
+    def test_json(self):
+        codigo, salida = self._main("--json")
+        datos = json.loads(salida)
+        self.assertEqual(codigo, 0)
+        self.assertEqual(set(datos), {"carpeta", "ok", "avisos", "errores"})
+        self.assertEqual(datos["errores"], [])
+        self.assertTrue(any("Permisos contradictorios" in a for a in datos["avisos"]))
+
+    def test_carpeta_inexistente(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            vf.main([str(self.dir / "no-existe")])
+        self.assertEqual(cm.exception.code, 2)
 
 
 if __name__ == "__main__":
