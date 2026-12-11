@@ -132,22 +132,87 @@ class InfoImagen:
     bytes: int
 
 
-def leer_imagen(ruta: Path) -> InfoImagen:
-    try:
-        from PIL import Image  # type: ignore
+PNG_FIRMA = b"\x89PNG\r\n\x1a\n"
+# Marcadores SOF de JPEG que llevan medidas (C4, C8 y CC no son SOF).
+JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
+
+def _ilegible(ruta: Path) -> InfoImagen:
+    return InfoImagen(0, 0, "?", "?", ruta.stat().st_size)
+
+
+def _leer_png(datos: bytes) -> tuple[int, int, str] | None:
+    """Lee medidas y modo de un PNG recorriendo sus fragmentos (sin Pillow).
+
+    Un PNG de paleta con fragmento tRNS se marca como «PA» (tiene transparencia),
+    igual que hace la rama con Pillow.
+    """
+    if datos[:8] != PNG_FIRMA or len(datos) < 26 or datos[12:16] != b"IHDR":
+        return None
+    ancho, alto, _bits, tipo = struct.unpack(">IIBB", datos[16:26])
+    modo = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}.get(tipo, "?")
+    pos = 8
+    while pos + 8 <= len(datos):
+        largo, nombre = struct.unpack(">I4s", datos[pos : pos + 8])
+        if nombre == b"tRNS" and modo == "P":
+            modo = "PA"
+        if nombre in {b"IDAT", b"IEND"}:
+            break
+        pos += 12 + largo
+    return ancho, alto, modo
+
+
+def _leer_jpeg(datos: bytes) -> tuple[int, int, str] | None:
+    """Lee medidas y modo de un JPEG buscando su marcador SOF (sin Pillow)."""
+    if datos[:2] != b"\xff\xd8":
+        return None
+    pos = 2
+    while pos + 4 <= len(datos):
+        if datos[pos] != 0xFF:
+            return None
+        marcador = datos[pos + 1]
+        if marcador == 0xFF:  # relleno entre marcadores
+            pos += 1
+            continue
+        if marcador in {0x01, *range(0xD0, 0xD8)}:  # marcadores sin longitud
+            pos += 2
+            continue
+        (largo,) = struct.unpack(">H", datos[pos + 2 : pos + 4])
+        if marcador in JPEG_SOF and pos + 10 <= len(datos):
+            alto, ancho, comps = struct.unpack(">HHB", datos[pos + 5 : pos + 10])
+            return ancho, alto, {1: "L", 3: "RGB", 4: "CMYK"}.get(comps, "?")
+        pos += 2 + largo
+    return None
+
+
+def leer_imagen(ruta: Path) -> InfoImagen:
+    """Devuelve medidas, modo, formato y peso de una imagen.
+
+    Usa Pillow si está instalado; si no, lee las cabeceras PNG y JPEG a mano.
+    Si el fichero no se puede interpretar, devuelve formato «?» y medidas 0×0.
+    """
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError:
+        datos = ruta.read_bytes()
+        for formato, lector in (("PNG", _leer_png), ("JPEG", _leer_jpeg)):
+            leido = lector(datos)
+            if leido:
+                return InfoImagen(*leido, formato, len(datos))
+        return _ilegible(ruta)
+    try:
         with Image.open(ruta) as im:
             modo = im.mode
             if modo == "P" and "transparency" in im.info:
                 modo = "PA"
             return InfoImagen(im.width, im.height, modo, im.format or "?", ruta.stat().st_size)
-    except ImportError:
-        cab = ruta.read_bytes()[:33]
-        if cab[:8] != b"\x89PNG\r\n\x1a\n":
-            return InfoImagen(0, 0, "?", "?", ruta.stat().st_size)
-        ancho, alto, _bits, tipo = struct.unpack(">IIBB", cab[16:26])
-        modo = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}.get(tipo, "?")
-        return InfoImagen(ancho, alto, modo, "PNG", ruta.stat().st_size)
+    except (UnidentifiedImageError, OSError, SyntaxError):
+        return _ilegible(ruta)
+
+
+def legible(info: InfoImagen) -> bool:
+    """True si se pudieron leer las medidas de la imagen."""
+    return info.formato != "?" and info.ancho > 0 and info.alto > 0
 
 
 def tiene_alfa(info: InfoImagen) -> bool:
@@ -161,7 +226,9 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
         inf.error("Falta icono-512.png")
     else:
         i = leer_imagen(icono)
-        if (i.ancho, i.alto) != (512, 512):
+        if not legible(i):
+            inf.error("icono-512.png no se puede leer como imagen PNG")
+        elif (i.ancho, i.alto) != (512, 512):
             inf.error(f"icono-512.png mide {i.ancho}×{i.alto}, debe ser 512×512")
         elif i.formato != "PNG":
             inf.error(f"icono-512.png es {i.formato}, debe ser PNG")
@@ -169,7 +236,7 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
             inf.error(f"icono-512.png pesa {i.bytes} bytes, máximo 1 MB")
         else:
             inf.bien(f"icono-512.png: 512×512 PNG {i.modo}, {i.bytes // 1024} KB")
-        if not tiene_alfa(i):
+        if legible(i) and not tiene_alfa(i):
             inf.aviso(
                 f"icono-512.png es PNG {i.modo} (24 bits, sin canal alfa); la ayuda de Play lo pone como requisito: «32-bit PNG (with alpha)». "
                 "Comprobar en Play Console si lo acepta antes de rehacerlo"
@@ -181,7 +248,11 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
         inf.error("Falta grafico-1024x500.png")
     else:
         g = leer_imagen(graf)
-        if (g.ancho, g.alto) != (1024, 500):
+        if not legible(g):
+            inf.error("grafico-1024x500.png no se puede leer como imagen")
+        elif g.formato not in {"PNG", "JPEG"}:
+            inf.error(f"grafico-1024x500.png es {g.formato}; Play pide JPEG o PNG de 24 bits")
+        elif (g.ancho, g.alto) != (1024, 500):
             inf.error(f"grafico-1024x500.png mide {g.ancho}×{g.alto}, debe ser 1024×500")
         elif tiene_alfa(g):
             inf.error("grafico-1024x500.png tiene canal alfa; Play no lo admite")
@@ -201,8 +272,13 @@ def validar_imagenes(carpeta: Path, inf: Informe) -> None:
         inf.aviso(f"Solo {len(capturas)} capturas: Play recomienda al menos 4 (de 1080 px o más) para optar a formatos de recomendación")
     for c in capturas:
         ci = leer_imagen(c)
+        if not legible(ci):
+            inf.error(f"{c.name}: no se puede leer como imagen")
+            continue
         corto, largo = sorted((ci.ancho, ci.alto))
         problemas = []
+        if ci.formato not in {"PNG", "JPEG"}:
+            problemas.append(f"formato {ci.formato} (Play pide JPEG o PNG)")
         if corto < 320 or largo > 3840:
             problemas.append(f"lados fuera de 320-3840 px ({ci.ancho}×{ci.alto})")
         if largo > 2.3 * corto:

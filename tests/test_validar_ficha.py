@@ -1,4 +1,6 @@
 """Pruebas del validador de la ficha. Ejecutar: python3 -m unittest discover -s tests"""
+import builtins
+import contextlib
 import shutil
 import sys
 import tempfile
@@ -14,6 +16,23 @@ try:
     from PIL import Image
 except ImportError:  # pragma: no cover
     Image = None
+
+
+@contextlib.contextmanager
+def sin_pillow():
+    """Simula que Pillow no está instalado mientras dura el bloque."""
+    real_import = builtins.__import__
+
+    def falso_import(nombre, *a, **k):
+        if nombre == "PIL" or nombre.startswith("PIL."):
+            raise ImportError(nombre)
+        return real_import(nombre, *a, **k)
+
+    builtins.__import__ = falso_import
+    try:
+        yield
+    finally:
+        builtins.__import__ = real_import
 
 
 def copia_repo() -> Path:
@@ -110,20 +129,48 @@ class Imagenes(unittest.TestCase):
         self.assertTrue(any("al menos 2" in e for e in vf.validar(self.dir).errores))
 
     def test_lectura_sin_pillow_coincide(self):
-        import builtins
-        real_import = builtins.__import__
-
-        def sin_pil(nombre, *a, **k):
-            if nombre == "PIL" or nombre.startswith("PIL."):
-                raise ImportError
-            return real_import(nombre, *a, **k)
-
-        builtins.__import__ = sin_pil
-        try:
+        with sin_pillow():
             i = vf.leer_imagen(RAIZ / "captura-01-inicio.png")
-        finally:
-            builtins.__import__ = real_import
         self.assertEqual((i.ancho, i.alto, i.modo), (1080, 2160, "RGB"))
+
+    def test_captura_jpeg_valida(self):
+        Image.new("RGB", (1080, 2160)).save(self.dir / "captura-03.jpg")
+        inf = vf.validar(self.dir)
+        self.assertEqual(inf.errores, [])
+        self.assertTrue(any("3 capturas" in m for m in inf.ok))
+
+    def test_jpeg_sin_pillow(self):
+        for nombre, opciones in (("base.jpg", {}), ("progresivo.jpg", {"progressive": True})):
+            Image.new("RGB", (1080, 2160)).save(self.dir / nombre, **opciones)
+            with sin_pillow():
+                i = vf.leer_imagen(self.dir / nombre)
+            self.assertEqual((i.ancho, i.alto, i.modo, i.formato), (1080, 2160, "RGB", "JPEG"), nombre)
+
+    def test_paleta_con_transparencia_es_alfa(self):
+        Image.new("P", (1080, 2160)).save(self.dir / "captura-03.png", transparency=0)
+        self.assertTrue(any("captura-03.png" in e and "alfa" in e for e in vf.validar(self.dir).errores))
+        with sin_pillow():
+            self.assertEqual(vf.leer_imagen(self.dir / "captura-03.png").modo, "PA")
+            self.assertTrue(any("captura-03.png" in e and "alfa" in e for e in vf.validar(self.dir).errores))
+
+    def test_paleta_sin_transparencia_no_es_alfa(self):
+        Image.new("P", (1080, 2160)).save(self.dir / "captura-03.png")
+        with sin_pillow():
+            self.assertEqual(vf.leer_imagen(self.dir / "captura-03.png").modo, "P")
+        self.assertEqual(vf.validar(self.dir).errores, [])
+
+    def test_icono_jpeg_es_error(self):
+        Image.new("RGB", (512, 512)).save(self.dir / "icono-512.png", format="JPEG")
+        self.assertTrue(any("debe ser PNG" in e for e in vf.validar(self.dir).errores))
+
+    def test_imagen_corrupta_es_error_sin_excepcion(self):
+        (self.dir / "captura-03.png").write_bytes(b"esto no es una imagen")
+        (self.dir / "grafico-1024x500.png").write_bytes(vf.PNG_FIRMA + b"\0\0")  # PNG truncado
+        for contexto in (contextlib.nullcontext(), sin_pillow()):
+            with contexto:
+                errores = vf.validar(self.dir).errores
+            self.assertTrue(any("captura-03.png" in e and "no se puede leer" in e for e in errores), errores)
+            self.assertTrue(any("grafico" in e and "no se puede leer" in e for e in errores), errores)
 
 
 class Coherencia(unittest.TestCase):
